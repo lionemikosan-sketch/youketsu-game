@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>要穴暗記ゲーム</title>
+<style>
+:root{
+  --bg:#0a0b0f; --bg2:#12141b; --panel:#161922; --panel2:#1d212d;
+  --paper:#f3ead9; --ink:#1c1a16;
+  --shu:#e0533f; --shu-d:#c33f2d; --gold:#d8ad55; --gold-d:#b88c34;
+  --jade:#46b08a; --jade-d:#2f8e6c;
+  --line:rgba(216,173,85,.22);
+  --txt:#f3ead9; --txt-dim:#8d95a6;
+  --shadow:0 14px 40px rgba(0,0,0,.55);
+  --font:"YuKyokasho Yoko","YuKyokasho","游教科書体","UD デジタル教科書体 NK-R","UD Digi Kyokasho NK-R","Hiragino Mincho ProN","ヒラギノ明朝 ProN W3","Yu Mincho","游明朝",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font);
+  background:
+    radial-gradient(900px 520px at 50% -8%, #1b1e27 0%, transparent 60%),
+    linear-gradient(160deg,#0a0b0f 0%,#050507 100%);
+  background-attachment:fixed;
+  color:var(--txt); min-height:100vh; line-height:1.5; -webkit-text-size-adjust:100%;
+}
+#app{max-width:680px;margin:0 auto;padding:16px 16px 44px;min-height:100vh}
+.screen{display:none;animation:fade .35s ease}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Brand / cards / buttons */
+.brand{text-align:center;padding:26px 0 10px}
+.brand .seal{display:inline-block;width:66px;height:66px;line-height:66px;border-radius:18px;
+  background:linear-gradient(145deg,var(--shu),var(--shu-d));color:#fff;font-size:32px;font-weight:800;
+  box-shadow:var(--shadow);border:2px solid rgba(255,255,255,.16)}
+.brand h1{font-size:31px;margin:14px 0 2px;letter-spacing:.07em;font-weight:800}
+.brand .sub{color:var(--gold);font-size:12px;letter-spacing:.32em}
+.card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);
+  border-radius:18px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:18px 16px;font-size:18px;font-weight:700;
+  color:#fff;cursor:pointer;margin:12px 0;background:linear-gradient(145deg,var(--shu),var(--shu-d));
+  box-shadow:0 6px 20px rgba(224,83,63,.32);transition:transform .08s,filter .15s;font-family:inherit}
+.btn:active{transform:translateY(2px) scale(.99);filter:brightness(1.06)}
+.btn.gold{background:linear-gradient(145deg,var(--gold),var(--gold-d));box-shadow:0 6px 20px rgba(216,173,85,.28);color:#221c10}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--txt);box-shadow:none}
+.btn.sm{padding:12px;font-size:15px;margin:6px 0}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{margin:8px 0}
+h2.title{font-size:21px;margin:6px 4px 14px;letter-spacing:.04em}
+.back{background:none;border:none;color:var(--gold);font-size:15px;cursor:pointer;padding:6px 2px;font-family:inherit}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mer-btn{border:1px solid var(--line);border-radius:14px;padding:16px 8px;text-align:center;
+  background:linear-gradient(160deg,var(--panel),var(--bg2));color:var(--txt);font-size:17px;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:transform .08s,border-color .15s}
+.mer-btn:active{transform:scale(.97)}
+.mer-btn .el{display:block;font-size:11px;color:var(--gold);margin-top:4px;letter-spacing:.08em;font-weight:600}
+.mer-btn .best{display:block;font-size:10px;color:var(--txt-dim);margin-top:3px}
+.seg{display:flex;background:var(--bg2);border-radius:12px;padding:4px;gap:4px;margin:10px 0}
+.seg button{flex:1;border:none;background:none;color:var(--txt-dim);padding:10px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--shu);color:#fff}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.chk{position:relative;display:flex;align-items:center;gap:11px;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;font-size:16px;font-weight:700;color:var(--txt-dim);transition:background .15s,border-color .15s,color .15s;user-select:none}
+.chk input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.chk .box{width:23px;height:23px;border-radius:7px;border:2px solid var(--txt-dim);display:flex;align-items:center;justify-content:center;flex:0 0 auto;transition:background .15s,border-color .15s}
+.chk .box::after{content:"✓";color:#fff;font-size:15px;font-weight:900;opacity:0;transform:scale(.4);transition:opacity .15s,transform .15s}
+.chk:active{transform:scale(.98)}
+.chk.on{background:linear-gradient(160deg,rgba(224,83,63,.24),rgba(224,83,63,.10));border-color:var(--shu);color:var(--txt)}
+.chk.on .box{background:var(--shu);border-color:var(--shu)}
+.chk.on .box::after{opacity:1;transform:scale(1)}
+
+/* ===== GAME (flashcard) ===== */
+.gtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.mute{background:none;border:1px solid var(--line);color:var(--gold);border-radius:10px;padding:5px 11px;font-size:15px;cursor:pointer;font-family:inherit}
+.hudbar{display:flex;align-items:center;gap:14px;padding:6px 2px 2px}
+.hud-side{display:flex;flex-direction:column;min-width:56px}
+.hud-side.right{align-items:flex-end;text-align:right}
+.hud-side span{font-size:10px;letter-spacing:.22em;color:var(--txt-dim)}
+.hud-side b{font-size:27px;font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums;line-height:1.1}
+.hud-side b small{font-size:13px;font-weight:700;margin-left:1px}
+.hud-side.right b{color:var(--gold)}
+.hud-mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tbar{width:100%;height:6px;background:#1a1c22;border-radius:99px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),#e0a93f);border-radius:99px;will-change:width}
+.tnum{font-size:11px;color:var(--txt-dim);letter-spacing:.12em}
+/* 数字は視認性重視でサンセリフ（明朝の「1」が「I」に見えるのを防ぐ） */
+.kbd,.tnum,.hud-side b,.big-score{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.hud-side b small{font-family:var(--font)}
+
+.cardwrap{display:flex;justify-content:center;padding:22px 0 24px}
+.flashcard{width:min(74vw,300px);aspect-ratio:3/4;border-radius:24px;position:relative;
+  background:linear-gradient(168deg,#f7f0e4,#e7dac3);
+  box-shadow:0 26px 64px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.5) inset, 0 0 0 1px rgba(0,0,0,.08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+.flashcard.in{animation:cardin .34s ease}
+@keyframes cardin{0%{opacity:0;transform:translateY(12px) scale(.95) rotateX(6deg)}100%{opacity:1;transform:none}}
+.fc-tag{position:absolute;top:7%;background:#1a1c22;color:#f3ead9;font-size:clamp(12px,3.6vw,15px);font-weight:700;
+  letter-spacing:.16em;padding:6px 16px;border-radius:8px;white-space:nowrap}
+.fc-main{color:var(--ink);font-weight:800;font-size:clamp(40px,14vw,78px);letter-spacing:.04em;line-height:1.08;text-align:center;padding:0 12px}
+.fc-prompt{position:absolute;bottom:8%;color:#8a7c63;font-size:clamp(12px,3.4vw,14px);letter-spacing:.22em}
+
+.choicerow{display:flex;gap:8px;padding:0 1px}
+.pick{flex:1 1 0;min-width:0;background:linear-gradient(165deg,#171a23,#0d0e14);border:1.5px solid var(--line);
+  border-radius:15px;padding:18px 4px 13px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;
+  min-height:78px;transition:transform .08s,border-color .15s,background .2s;font-family:inherit}
+.pick:active{transform:translateY(2px)}
+.pick .kbd{position:absolute;top:6px;left:8px;font-size:10px;color:#7d8597;font-weight:700}
+.pick .pname{font-size:clamp(17px,5.3vw,27px);font-weight:800;color:var(--txt);writing-mode:horizontal-tb;text-align:center;letter-spacing:.02em}
+.pick:disabled{cursor:default}
+.pick.correct{background:linear-gradient(165deg,#1f7458,#13503b);border-color:var(--jade);animation:pop .4s}
+.pick.correct .pname{color:#eafff6}
+.pick.wrong{background:linear-gradient(165deg,#5a2f37,#371d23);border-color:var(--shu)}
+.pick.wrong .pname{color:#ffd9d2}
+.pick.dim{opacity:.32}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+.combo-pop{position:fixed;top:24%;left:50%;transform:translateX(-50%);font-size:38px;font-weight:900;color:var(--gold);
+  text-shadow:0 2px 14px rgba(0,0,0,.6);pointer-events:none;opacity:0;z-index:50}
+.combo-pop.go{animation:cpop 1s ease}
+@keyframes cpop{0%{opacity:0;transform:translate(-50%,12px) scale(.6)}25%{opacity:1;transform:translate(-50%,-6px) scale(1.12)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+
+/* Result */
+.result-hero{text-align:center;padding:10px 0}
+.rank-badge{font-size:56px;font-weight:900;color:var(--gold);text-shadow:0 3px 14px rgba(216,173,85,.4);margin:4px 0}
+.rank-name{font-size:16px;color:var(--gold);letter-spacing:.2em;margin-bottom:6px}
+.big-score{font-size:48px;font-weight:900;line-height:1}
+.rate-bar{height:14px;background:var(--bg2);border-radius:99px;overflow:hidden;margin:14px 0}
+.rate-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--jade),var(--gold));width:0;transition:width .8s ease}
+.wrong-item{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--shu);border-radius:11px;padding:13px;margin:9px 0;font-size:14px}
+.wrong-item .wq{font-weight:700;font-size:15px;margin-bottom:6px}
+.wrong-item .row{display:flex;justify-content:space-between;gap:10px;margin:3px 0}
+.wrong-item .row span:first-child{color:var(--txt-dim)}
+.tag{display:inline-block;background:rgba(216,173,85,.16);color:var(--gold);border-radius:7px;padding:2px 8px;font-size:12px;margin:2px 3px 2px 0;font-weight:700}
+.tag.ng{background:rgba(224,83,63,.16);color:#ffb3a8}
+.tag.ok{background:rgba(70,176,138,.18);color:#8fe0c4}
+
+.search{width:100%;padding:14px 16px;border-radius:13px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-size:16px;font-family:inherit;margin:8px 0}
+.search::placeholder{color:var(--txt-dim)}
+.acu-card{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:14px;margin:9px 0}
+.acu-card .nm{font-size:21px;font-weight:800}
+.acu-card .mer{font-size:13px;color:var(--txt-dim);margin:3px 0 7px}
+.group-head{font-size:15px;font-weight:800;color:var(--gold);margin:18px 4px 6px;letter-spacing:.05em;border-bottom:1px solid var(--line);padding-bottom:6px}
+.muted{color:var(--txt-dim);font-size:13px;text-align:center;padding:12px}
+.howto li{margin:9px 0;font-size:15px}
+.howto b{color:var(--gold)}
+.foot{text-align:center;color:var(--txt-dim);font-size:11px;margin-top:24px;line-height:1.7}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen active">
+    <div class="brand">
+      <div class="seal">要</div>
+      <h1>要穴暗記ゲーム</h1>
+      <div class="sub">YOUKETSU MASTER</div>
+    </div>
+    <div class="card">
+      <p style="text-align:center;color:var(--txt-dim);font-size:14px;margin:2px 0 4px">
+        正経十二経脈の要穴を、フラッシュカード5択でマスター。<br>「○経の原穴は？」を瞬時に。
+      </p>
+    </div>
+    <button class="btn" onclick="go('stageSelect')">▶ ゲーム開始</button>
+    <button class="btn gold" onclick="openAcu()">📖 要穴一覧</button>
+    <button class="btn ghost" onclick="go('howto')">？ 使い方</button>
+    <div class="foot">一次資料：経絡経穴 実技用テキスト「要穴まとめ」(P5–7)<br>v1.1</div>
+  </section>
+
+  <!-- STAGE SELECT -->
+  <section id="stageSelect" class="screen">
+    <button class="back" onclick="go('home')">← ホーム</button>
+    <h2 class="title">ステージ選択</h2>
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:4px">出題数</div>
+      <div class="seg" id="modeSeg">
+        <button data-n="10" class="on">10問</button>
+        <button data-n="20">20問</button>
+        <button data-n="0">全問</button>
+      </div>
+    </div>
+    <h2 class="title" style="margin-top:18px">経絡別ステージ</h2>
+    <div class="grid" id="merGrid"></div>
+    <h2 class="title" style="margin-top:20px">ミックス</h2>
+    <button class="btn" onclick="startGame('ALL')">🌏 全経絡ミックス</button>
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px">⚙ カスタムミックス</div>
+      <div class="checks" id="customChecks"></div>
+      <div class="btn-row" style="margin-top:6px">
+        <button class="btn ghost sm" onclick="toggleAllChecks(true)">全選択</button>
+        <button class="btn ghost sm" onclick="toggleAllChecks(false)">全解除</button>
+      </div>
+      <button class="btn gold" onclick="startCustom()">選んだ経絡で開始</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen">
+    <div class="gtop">
+      <button class="back" onclick="quitGame()">← やめる</button>
+      <button class="mute" id="muteBtn" onclick="toggleMute()">🔊</button>
+    </div>
+    <div class="hudbar">
+      <div class="hud-side"><span>SCORE</span><b id="gScore">0</b></div>
+      <div class="hud-mid">
+        <div class="tbar"><i id="tBar"></i></div>
+        <div class="tnum"><span id="gQno">1 / 10</span> ・ <span id="gAcc">0%</span> ・ <span id="tNum">9.0</span></div>
+      </div>
+      <div class="hud-side right"><span>COMBO</span><b id="gCombo">0<small>連</small></b></div>
+    </div>
+    <div class="cardwrap">
+      <div class="flashcard in" id="flash">
+        <div class="fc-tag" id="gTag">原穴</div>
+        <div class="fc-main" id="gMain">大腸経</div>
+        <div class="fc-prompt">どの経穴？</div>
+      </div>
+    </div>
+    <div class="choicerow" id="gChoices"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen">
+    <h2 class="title" style="text-align:center">結果</h2>
+    <div class="card result-hero">
+      <div class="rank-badge" id="rRank">甲</div>
+      <div class="rank-name" id="rRankName">名医</div>
+      <div class="big-score" id="rScore">0 / 0</div>
+      <div style="color:var(--txt-dim);font-size:13px;margin-top:4px">最大コンボ <b id="rMaxCombo" style="color:var(--gold)">0</b></div>
+      <div class="rate-bar"><i id="rRate"></i></div>
+      <div id="rRateTxt" style="font-weight:800;font-size:18px">正答率 0%</div>
+      <div id="rBest" style="color:var(--gold);font-size:13px;margin-top:6px"></div>
+    </div>
+    <div id="rWrongWrap">
+      <h2 class="title">間違えた問題</h2>
+      <div id="rWrongList"></div>
+    </div>
+    <button class="btn gold" id="rReview" onclick="reviewWrong()">🔁 間違いだけ復習</button>
+    <button class="btn" onclick="retrySame()">もう一度挑戦</button>
+    <button class="btn ghost" onclick="go('stageSelect')">ステージ選択へ</button>
+  </section>
+
+  <!-- 要穴確認 -->
+  <section id="acu" class="screen">
+    <button class="back" onclick="go('home')">← ホーム</button>
+    <h2 class="title">要穴一覧・確認</h2>
+    <input class="search" id="acuSearch" placeholder="🔍 経穴名・要穴名で検索（例：合谷 / 原穴 / 筋会）" oninput="renderAcu()">
+    <div class="seg" id="acuSeg">
+      <button data-m="mer" class="on">経絡別</button>
+      <button data-m="cat">分類別</button>
+    </div>
+    <div id="acuList"></div>
+    <div class="foot">所属経絡は経穴が実在する経。背部兪穴・募穴・下合穴は「○の要穴」として該当臓腑のステージで出題されます。</div>
+  </section>
+
+  <!-- HOWTO -->
+  <section id="howto" class="screen">
+    <button class="back" onclick="go('home')">← ホーム</button>
+    <h2 class="title">使い方</h2>
+    <div class="card">
+      <ol class="howto">
+        <li><b>要穴名がカードに表示</b>されます。「大腸経の原穴」「四総穴（面口）」「筋会」「肺経の井木穴」など。</li>
+        <li><b>下の5枚から経穴を1枚タップ</b>（キーボードの 1〜5 でも回答可）。選んだ瞬間に正誤が出て<b>すぐ次の問題へ</b>。</li>
+        <li><b>連続正解（コンボ）でボーナス</b>。効果音とともに気持ちよく加点、正答率でランク認定。</li>
+        <li><b>結果画面で復習</b>。間違いは所属経絡・要穴分類つきで一覧。「間違いだけ復習」で弱点克服。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b style="color:var(--gold)">ステージ</b>
+      <ul class="howto" style="padding-left:18px">
+        <li><b>経絡別</b>：その経の要穴だけ</li>
+        <li><b>全経絡ミックス</b>：十二経すべて</li>
+        <li><b>カスタム</b>：選んだ経だけ</li>
+        <li><b>出題数</b>：10問／20問／全問</li>
+      </ul>
+    </div>
+    <button class="btn" onclick="go('stageSelect')">▶ さっそく始める</button>
+  </section>
+
+</div>
+<div class="combo-pop" id="comboPop"></div>
+
+<script>
+/* localStorage 安全ラッパー（Safariプライベートモード等で例外を投げてもアプリを止めない） */
+const LS={
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+};
+
+/* =========================================================
+   データ（一次資料：経絡経穴 実技用テキスト P5–7「要穴まとめ」）
+   ========================================================= */
+const MER = {
+  肺:"手の太陰肺経", 大腸:"手の陽明大腸経", 胃:"足の陽明胃経", 脾:"足の太陰脾経",
+  心:"手の少陰心経", 小腸:"手の太陽小腸経", 膀胱:"足の太陽膀胱経", 腎:"足の少陰腎経",
+  心包:"手の厥陰心包経", 三焦:"手の少陽三焦経", 胆:"足の少陽胆経", 肝:"足の厥陰肝経",
+  任:"任脈", 督:"督脈"
+};
+const MER_ORDER = ["肺","大腸","胃","脾","心","小腸","膀胱","腎","心包","三焦","胆","肝"];
+
+const POINTS = [
+  {name:"少商", mer:"肺", cats:[["井穴","肺経の井穴","肺"]]},
+  {name:"魚際", mer:"肺", cats:[["滎穴","肺経の滎穴","肺"]]},
+  {name:"太淵", mer:"肺", cats:[["兪穴","肺経の兪穴","肺"],["原穴","肺経の原穴","肺"],["八会穴","脈会","肺"]]},
+  {name:"経渠", mer:"肺", cats:[["経穴","肺経の経穴","肺"]]},
+  {name:"尺沢", mer:"肺", cats:[["合穴","肺経の合穴","肺"]]},
+  {name:"孔最", mer:"肺", cats:[["郄穴","肺経の郄穴","肺"]]},
+  {name:"列欠", mer:"肺", cats:[["絡穴","肺経の絡穴","肺"],["四総穴","四総穴（頭項）","肺"],["八脈交会穴","任脈の八脈交会穴","肺"]]},
+  {name:"中府", mer:"肺", cats:[["募穴","肺の募穴","肺"]]},
+  {name:"肺兪", mer:"膀胱", cats:[["背部兪穴","肺の背部兪穴","肺"]]},
+  {name:"商陽", mer:"大腸", cats:[["井穴","大腸経の井穴","大腸"]]},
+  {name:"二間", mer:"大腸", cats:[["滎穴","大腸経の滎穴","大腸"]]},
+  {name:"三間", mer:"大腸", cats:[["兪穴","大腸経の兪穴","大腸"]]},
+  {name:"陽渓", mer:"大腸", cats:[["経穴","大腸経の経穴","大腸"]]},
+  {name:"曲池", mer:"大腸", cats:[["合穴","大腸経の合穴","大腸"]]},
+  {name:"合谷", mer:"大腸", cats:[["原穴","大腸経の原穴","大腸"],["四総穴","四総穴（面口）","大腸"]]},
+  {name:"温溜", mer:"大腸", cats:[["郄穴","大腸経の郄穴","大腸"]]},
+  {name:"偏歴", mer:"大腸", cats:[["絡穴","大腸経の絡穴","大腸"]]},
+  {name:"天枢", mer:"胃", cats:[["募穴","大腸の募穴","大腸"]]},
+  {name:"大腸兪", mer:"膀胱", cats:[["背部兪穴","大腸の背部兪穴","大腸"]]},
+  {name:"上巨虚", mer:"胃", cats:[["下合穴","大腸の下合穴","大腸"]]},
+  {name:"厲兌", mer:"胃", cats:[["井穴","胃経の井穴","胃"]]},
+  {name:"内庭", mer:"胃", cats:[["滎穴","胃経の滎穴","胃"]]},
+  {name:"陥谷", mer:"胃", cats:[["兪穴","胃経の兪穴","胃"]]},
+  {name:"解渓", mer:"胃", cats:[["経穴","胃経の経穴","胃"]]},
+  {name:"足三里", mer:"胃", cats:[["合穴","胃経の合穴","胃"],["四総穴","四総穴（肚腹）","胃"],["下合穴","胃の下合穴","胃"]]},
+  {name:"衝陽", mer:"胃", cats:[["原穴","胃経の原穴","胃"]]},
+  {name:"梁丘", mer:"胃", cats:[["郄穴","胃経の郄穴","胃"]]},
+  {name:"豊隆", mer:"胃", cats:[["絡穴","胃経の絡穴","胃"]]},
+  {name:"中脘", mer:"任", cats:[["募穴","胃の募穴","胃"],["八会穴","腑会","胃"]]},
+  {name:"胃兪", mer:"膀胱", cats:[["背部兪穴","胃の背部兪穴","胃"]]},
+  {name:"下巨虚", mer:"胃", cats:[["下合穴","小腸の下合穴","小腸"]]},
+  {name:"隠白", mer:"脾", cats:[["井穴","脾経の井穴","脾"]]},
+  {name:"大都", mer:"脾", cats:[["滎穴","脾経の滎穴","脾"]]},
+  {name:"太白", mer:"脾", cats:[["兪穴","脾経の兪穴","脾"],["原穴","脾経の原穴","脾"]]},
+  {name:"商丘", mer:"脾", cats:[["経穴","脾経の経穴","脾"]]},
+  {name:"陰陵泉", mer:"脾", cats:[["合穴","脾経の合穴","脾"]]},
+  {name:"地機", mer:"脾", cats:[["郄穴","脾経の郄穴","脾"]]},
+  {name:"公孫", mer:"脾", cats:[["絡穴","脾経の絡穴","脾"],["八脈交会穴","衝脈の八脈交会穴","脾"]]},
+  {name:"章門", mer:"肝", cats:[["募穴","脾の募穴","脾"],["八会穴","臓会","肝"]]},
+  {name:"脾兪", mer:"膀胱", cats:[["背部兪穴","脾の背部兪穴","脾"]]},
+  {name:"少衝", mer:"心", cats:[["井穴","心経の井穴","心"]]},
+  {name:"少府", mer:"心", cats:[["滎穴","心経の滎穴","心"]]},
+  {name:"神門", mer:"心", cats:[["兪穴","心経の兪穴","心"],["原穴","心経の原穴","心"]]},
+  {name:"霊道", mer:"心", cats:[["経穴","心経の経穴","心"]]},
+  {name:"少海", mer:"心", cats:[["合穴","心経の合穴","心"]]},
+  {name:"陰郄", mer:"心", cats:[["郄穴","心経の郄穴","心"]]},
+  {name:"通里", mer:"心", cats:[["絡穴","心経の絡穴","心"]]},
+  {name:"巨闕", mer:"任", cats:[["募穴","心の募穴","心"]]},
+  {name:"心兪", mer:"膀胱", cats:[["背部兪穴","心の背部兪穴","心"]]},
+  {name:"少沢", mer:"小腸", cats:[["井穴","小腸経の井穴","小腸"]]},
+  {name:"前谷", mer:"小腸", cats:[["滎穴","小腸経の滎穴","小腸"]]},
+  {name:"後渓", mer:"小腸", cats:[["兪穴","小腸経の兪穴","小腸"],["八脈交会穴","督脈の八脈交会穴","小腸"]]},
+  {name:"陽谷", mer:"小腸", cats:[["経穴","小腸経の経穴","小腸"]]},
+  {name:"小海", mer:"小腸", cats:[["合穴","小腸経の合穴","小腸"]]},
+  {name:"腕骨", mer:"小腸", cats:[["原穴","小腸経の原穴","小腸"]]},
+  {name:"養老", mer:"小腸", cats:[["郄穴","小腸経の郄穴","小腸"]]},
+  {name:"支正", mer:"小腸", cats:[["絡穴","小腸経の絡穴","小腸"]]},
+  {name:"関元", mer:"任", cats:[["募穴","小腸の募穴","小腸"]]},
+  {name:"小腸兪", mer:"膀胱", cats:[["背部兪穴","小腸の背部兪穴","小腸"]]},
+  {name:"至陰", mer:"膀胱", cats:[["井穴","膀胱経の井穴","膀胱"]]},
+  {name:"足通谷", mer:"膀胱", cats:[["滎穴","膀胱経の滎穴","膀胱"]]},
+  {name:"束骨", mer:"膀胱", cats:[["兪穴","膀胱経の兪穴","膀胱"]]},
+  {name:"崑崙", mer:"膀胱", cats:[["経穴","膀胱経の経穴","膀胱"]]},
+  {name:"委中", mer:"膀胱", cats:[["合穴","膀胱経の合穴","膀胱"],["四総穴","四総穴（腰背）","膀胱"],["下合穴","膀胱の下合穴","膀胱"]]},
+  {name:"京骨", mer:"膀胱", cats:[["原穴","膀胱経の原穴","膀胱"]]},
+  {name:"金門", mer:"膀胱", cats:[["郄穴","膀胱経の郄穴","膀胱"]]},
+  {name:"飛揚", mer:"膀胱", cats:[["絡穴","膀胱経の絡穴","膀胱"]]},
+  {name:"中極", mer:"任", cats:[["募穴","膀胱の募穴","膀胱"]]},
+  {name:"膀胱兪", mer:"膀胱", cats:[["背部兪穴","膀胱の背部兪穴","膀胱"]]},
+  {name:"申脈", mer:"膀胱", cats:[["八脈交会穴","陽蹻脈の八脈交会穴","膀胱"]]},
+  {name:"委陽", mer:"膀胱", cats:[["下合穴","三焦の下合穴","三焦"]]},
+  {name:"大杼", mer:"膀胱", cats:[["八会穴","骨会","膀胱"]]},
+  {name:"膈兪", mer:"膀胱", cats:[["八会穴","血会","膀胱"]]},
+  {name:"湧泉", mer:"腎", cats:[["井穴","腎経の井穴","腎"]]},
+  {name:"然谷", mer:"腎", cats:[["滎穴","腎経の滎穴","腎"]]},
+  {name:"太渓", mer:"腎", cats:[["兪穴","腎経の兪穴","腎"],["原穴","腎経の原穴","腎"]]},
+  {name:"復溜", mer:"腎", cats:[["経穴","腎経の経穴","腎"]]},
+  {name:"陰谷", mer:"腎", cats:[["合穴","腎経の合穴","腎"]]},
+  {name:"水泉", mer:"腎", cats:[["郄穴","腎経の郄穴","腎"]]},
+  {name:"大鐘", mer:"腎", cats:[["絡穴","腎経の絡穴","腎"]]},
+  {name:"京門", mer:"胆", cats:[["募穴","腎の募穴","腎"]]},
+  {name:"腎兪", mer:"膀胱", cats:[["背部兪穴","腎の背部兪穴","腎"]]},
+  {name:"照海", mer:"腎", cats:[["八脈交会穴","陰蹻脈の八脈交会穴","腎"]]},
+  {name:"中衝", mer:"心包", cats:[["井穴","心包経の井穴","心包"]]},
+  {name:"労宮", mer:"心包", cats:[["滎穴","心包経の滎穴","心包"]]},
+  {name:"大陵", mer:"心包", cats:[["兪穴","心包経の兪穴","心包"],["原穴","心包経の原穴","心包"]]},
+  {name:"間使", mer:"心包", cats:[["経穴","心包経の経穴","心包"]]},
+  {name:"曲沢", mer:"心包", cats:[["合穴","心包経の合穴","心包"]]},
+  {name:"郄門", mer:"心包", cats:[["郄穴","心包経の郄穴","心包"]]},
+  {name:"内関", mer:"心包", cats:[["絡穴","心包経の絡穴","心包"],["八脈交会穴","陰維脈の八脈交会穴","心包"]]},
+  {name:"膻中", mer:"任", cats:[["募穴","心包の募穴","心包"],["八会穴","気会","心包"]]},
+  {name:"厥陰兪", mer:"膀胱", cats:[["背部兪穴","心包の背部兪穴","心包"]]},
+  {name:"関衝", mer:"三焦", cats:[["井穴","三焦経の井穴","三焦"]]},
+  {name:"液門", mer:"三焦", cats:[["滎穴","三焦経の滎穴","三焦"]]},
+  {name:"中渚", mer:"三焦", cats:[["兪穴","三焦経の兪穴","三焦"]]},
+  {name:"支溝", mer:"三焦", cats:[["経穴","三焦経の経穴","三焦"]]},
+  {name:"天井", mer:"三焦", cats:[["合穴","三焦経の合穴","三焦"]]},
+  {name:"陽池", mer:"三焦", cats:[["原穴","三焦経の原穴","三焦"]]},
+  {name:"会宗", mer:"三焦", cats:[["郄穴","三焦経の郄穴","三焦"]]},
+  {name:"外関", mer:"三焦", cats:[["絡穴","三焦経の絡穴","三焦"],["八脈交会穴","陽維脈の八脈交会穴","三焦"]]},
+  {name:"石門", mer:"任", cats:[["募穴","三焦の募穴","三焦"]]},
+  {name:"三焦兪", mer:"膀胱", cats:[["背部兪穴","三焦の背部兪穴","三焦"]]},
+  {name:"足竅陰", mer:"胆", cats:[["井穴","胆経の井穴","胆"]]},
+  {name:"侠谿", mer:"胆", cats:[["滎穴","胆経の滎穴","胆"]]},
+  {name:"足臨泣", mer:"胆", cats:[["兪穴","胆経の兪穴","胆"],["八脈交会穴","帯脈の八脈交会穴","胆"]]},
+  {name:"陽輔", mer:"胆", cats:[["経穴","胆経の経穴","胆"]]},
+  {name:"陽陵泉", mer:"胆", cats:[["合穴","胆経の合穴","胆"],["八会穴","筋会","胆"],["下合穴","胆の下合穴","胆"]]},
+  {name:"丘墟", mer:"胆", cats:[["原穴","胆経の原穴","胆"]]},
+  {name:"外丘", mer:"胆", cats:[["郄穴","胆経の郄穴","胆"]]},
+  {name:"光明", mer:"胆", cats:[["絡穴","胆経の絡穴","胆"]]},
+  {name:"日月", mer:"胆", cats:[["募穴","胆の募穴","胆"]]},
+  {name:"胆兪", mer:"膀胱", cats:[["背部兪穴","胆の背部兪穴","胆"]]},
+  {name:"懸鍾", mer:"胆", cats:[["八会穴","髄会","胆"]]},
+  {name:"大敦", mer:"肝", cats:[["井穴","肝経の井穴","肝"]]},
+  {name:"行間", mer:"肝", cats:[["滎穴","肝経の滎穴","肝"]]},
+  {name:"太衝", mer:"肝", cats:[["兪穴","肝経の兪穴","肝"],["原穴","肝経の原穴","肝"]]},
+  {name:"中封", mer:"肝", cats:[["経穴","肝経の経穴","肝"]]},
+  {name:"曲泉", mer:"肝", cats:[["合穴","肝経の合穴","肝"]]},
+  {name:"中都", mer:"肝", cats:[["郄穴","肝経の郄穴","肝"]]},
+  {name:"蠡溝", mer:"肝", cats:[["絡穴","肝経の絡穴","肝"]]},
+  {name:"期門", mer:"肝", cats:[["募穴","肝の募穴","肝"]]},
+  {name:"肝兪", mer:"膀胱", cats:[["背部兪穴","肝の背部兪穴","肝"]]},
+];
+
+/* ===== 五行穴（五兪穴＋五行）===== */
+const YIN = new Set(["肺","脾","心","腎","心包","肝"]);
+const SHU = {"井穴":"井","滎穴":"滎","兪穴":"兪","経穴":"経","合穴":"合"};
+const YINP = {"井":"木","滎":"火","兪":"土","経":"金","合":"水"};
+const YANGP= {"井":"金","滎":"水","兪":"木","経":"火","合":"土"};
+function phaseChar(type,stage){const k=SHU[type];if(!k)return null;return (YIN.has(stage)?YINP:YANGP)[k];}
+// 表示用ラベル（五兪穴は五行を統合：肺経の井木穴 など）
+function augLabel(type,label,stage){
+  const k=SHU[type];
+  if(k){return stage+"経の"+k+phaseChar(type,stage)+"穴";}
+  return label;
+}
+// カード表示用 {tag, main}
+function dispParts(type,label,stage){
+  const k=SHU[type];
+  if(k){return {tag:stage+"経", main:k+phaseChar(type,stage)+"穴"};}
+  if(label.indexOf("の")>=0){const p=label.split("の");return {tag:p.slice(1).join("の"), main:p[0]};}
+  const m=label.match(/（(.+?)）/);
+  if(m) return {tag:type, main:m[1]};
+  return {tag:type, main:label};
+}
+function pointLabels(p){return p.cats.map(c=>augLabel(c[0],c[1],c[2])).join(" / ");}
+
+const QUESTIONS=[];
+POINTS.forEach(p=>{
+  p.cats.forEach(c=>{
+    const d=dispParts(c[0],c[1],c[2]);
+    QUESTIONS.push({type:c[0],stage:c[2],answer:p.name,mer:p.mer,point:p,
+                    label:augLabel(c[0],c[1],c[2]),tag:d.tag,main:d.main});
+  });
+});
+const ALL_NAMES=POINTS.map(p=>p.name);
+
+/* =========================================================
+   効果音（Web Audio・和風ペンタトニック合成）
+   ========================================================= */
+const Sound=(function(){
+  let ctx,master,delay,fb,wet;
+  let muted=(LS.get("ymute")==="1");
+  function ensure(){
+    if(!ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      ctx=new AC();
+      master=ctx.createGain();master.gain.value=0.5;master.connect(ctx.destination);
+      delay=ctx.createDelay();delay.delayTime.value=0.19;
+      fb=ctx.createGain();fb.gain.value=0.24;
+      wet=ctx.createGain();wet.gain.value=0.16;
+      delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(ctx.destination);
+    }
+    if(ctx.state==="suspended")ctx.resume();
+  }
+  function tone(freq,start,dur,type,vol,glide){
+    if(muted||!ctx)return;
+    const t=ctx.currentTime+start;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
+    if(glide)o.frequency.exponentialRampToValueAtTime(glide,t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    o.connect(g);g.connect(master);g.connect(delay);
+    o.start(t);o.stop(t+dur+0.05);
+  }
+  // 都節/律的ペンタトニック: D G A D' E' A''
+  const SC=[293.66,392.00,440.00,587.33,659.25,880.00];
+  function correct(combo){
+    ensure();
+    const sh=Math.min(Math.max(combo-1,0),12);
+    const f=n=>n*Math.pow(2,sh/12);
+    tone(f(SC[0]),0,0.26,"triangle",0.30);
+    tone(f(SC[1]),0.06,0.26,"sine",0.30);
+    tone(f(SC[2]),0.12,0.30,"sine",0.30);
+    tone(f(SC[3]),0.18,0.46,"triangle",0.24);
+    tone(f(SC[5]),0.20,0.52,"sine",0.10);
+  }
+  function wrong(){ ensure(); tone(196,0,0.16,"sawtooth",0.14,150); tone(146,0.05,0.26,"sine",0.16,118); }
+  function sparkle(){ ensure(); const up=[SC[1],SC[2],SC[3],SC[4],SC[5]]; for(let i=0;i<5;i++)tone(up[i],i*0.05,0.22,"triangle",0.15); }
+  function start(){ ensure(); tone(SC[0],0,0.16,"sine",0.24); tone(SC[1],0.08,0.16,"sine",0.24); tone(SC[3],0.16,0.30,"triangle",0.22); }
+  function finish(rate){ ensure(); const up=[SC[0],SC[1],SC[2],SC[3],SC[4],SC[5]]; const k=Math.max(2,Math.round(rate/100*6)); for(let i=0;i<k;i++)tone(up[i%6],i*0.10,0.30,i%2?"sine":"triangle",0.22); }
+  function tick(){ ensure(); tone(880,0,0.045,"square",0.07); }
+  function tap(){ ensure(); tone(660,0,0.045,"triangle",0.13); }
+  function toggleMute(){ muted=!muted; LS.set("ymute",muted?"1":"0"); if(!muted){ensure();tap();} return muted; }
+  return {ensure,correct,wrong,sparkle,start,finish,tick,tap,toggleMute,isMuted:()=>muted};
+})();
+
+/* ============ 状態 ============ */
+let state={qList:[],idx:0,score:0,combo:0,maxCombo:0,correct:0,wrong:[],answered:false,stageKey:null,stageName:"",n:10};
+let lastConfig=null;
+const Q_DUR=9000;
+let timer={raf:0,deadline:0,ticked:false};
+
+function go(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el=document.getElementById(id);
+  if(el)el.classList.add("active");
+  // 念のため：ステージ選択に来たときグリッドが空なら再生成（初期化失敗の保険）
+  if(id==="stageSelect"){
+    const g=document.getElementById("merGrid");
+    if(g&&g.children.length===0){try{buildStageSelect();}catch(e){console.error(e);}}
+  }
+  window.scrollTo(0,0);
+}
+
+/* ============ ステージ選択 ============ */
+function buildStageSelect(){
+  const grid=document.getElementById("merGrid");
+  grid.innerHTML=MER_ORDER.map(k=>{
+    const best=LS.get("best_"+k);
+    const bt=best?`最高 ${best}%`:"未挑戦";
+    return `<button class="mer-btn" onclick="startGame('${k}')">${k}経<span class="el">${MER[k]}</span><span class="best">${bt}</span></button>`;
+  }).join("");
+  const cc=document.getElementById("customChecks");
+  cc.innerHTML=MER_ORDER.map(k=>
+    `<label class="chk" id="chk_${k}"><input type="checkbox" value="${k}" onchange="this.closest('.chk').classList.toggle('on',this.checked);Sound.tap()"><span class="box"></span>${k}経</label>`
+  ).join("");
+  document.querySelectorAll("#modeSeg button").forEach(b=>{
+    b.onclick=()=>{document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");state.n=+b.dataset.n;Sound.tap();};
+  });
+}
+function toggleAllChecks(v){document.querySelectorAll("#customChecks input").forEach(c=>{c.checked=v;c.closest(".chk").classList.toggle("on",v);});}
+function startCustom(){
+  const sel=[...document.querySelectorAll("#customChecks input:checked")].map(c=>c.value);
+  if(sel.length===0){alert("1つ以上の経絡を選んでください");return;}
+  startGame("CUSTOM:"+sel.join(","));
+}
+
+/* ============ ゲーム ============ */
+function getMode(){const b=document.querySelector("#modeSeg button.on");return b?+b.dataset.n:10;}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function poolFor(stageKey){
+  if(stageKey==="ALL")return QUESTIONS.slice();
+  if(stageKey.startsWith("CUSTOM:")){const set=new Set(stageKey.slice(7).split(","));return QUESTIONS.filter(q=>set.has(q.stage));}
+  return QUESTIONS.filter(q=>q.stage===stageKey);
+}
+function stageNameOf(stageKey){
+  if(stageKey==="ALL")return "全経絡ミックス";
+  if(stageKey.startsWith("CUSTOM:"))return "カスタム（"+stageKey.slice(7).split(",").map(k=>k+"経").join("・")+"）";
+  return stageKey+"経ステージ";
+}
+function startGame(stageKey){
+  Sound.ensure();Sound.start();
+  const n=getMode();lastConfig={stageKey,n};
+  let pool=shuffle(poolFor(stageKey));
+  if(n>0)pool=pool.slice(0,n);
+  beginWith(pool,stageKey,stageNameOf(stageKey));
+}
+function beginWith(qList,stageKey,stageName){
+  state={qList,idx:0,score:0,combo:0,maxCombo:0,correct:0,wrong:[],answered:false,stageKey,stageName,n:qList.length};
+  go("game");renderQ();
+}
+function buildChoices(q){
+  const distract=shuffle(ALL_NAMES.filter(n=>n!==q.answer)).slice(0,4);
+  return shuffle([q.answer,...distract]);
+}
+function renderQ(){
+  const q=state.qList[state.idx];state.answered=false;
+  document.getElementById("gQno").textContent=`${state.idx+1} / ${state.qList.length}`;
+  document.getElementById("gAcc").textContent=(state.idx>0?Math.round(state.correct/state.idx*100):0)+"%";
+  document.getElementById("gScore").textContent=state.score;
+  document.getElementById("gCombo").innerHTML=state.combo+'<small>連</small>';
+  document.getElementById("gTag").textContent=q.tag;
+  document.getElementById("gMain").textContent=q.main;
+  const choices=buildChoices(q);
+  document.getElementById("gChoices").innerHTML=choices.map((c,i)=>
+    `<button class="pick" onclick="answer(this,'${c}')"><span class="kbd">${i+1}</span><span class="pname">${c}</span></button>`
+  ).join("");
+  const card=document.getElementById("flash");
+  card.classList.remove("in");void card.offsetWidth;card.classList.add("in");
+  startTimer();
+}
+function startTimer(){
+  cancelAnimationFrame(timer.raf);
+  timer.deadline=performance.now()+Q_DUR;timer.ticked=false;
+  loopTimer();
+}
+function loopTimer(){
+  const rem=timer.deadline-performance.now();
+  const pct=Math.max(0,rem/Q_DUR);
+  const bar=document.getElementById("tBar");
+  bar.style.width=(pct*100)+"%";
+  bar.style.background= rem<3000 ? "linear-gradient(90deg,#e0533f,#ff8a3d)" : "linear-gradient(90deg,#d8ad55,#e0a93f)";
+  document.getElementById("tNum").textContent=Math.max(0,rem/1000).toFixed(1);
+  if(rem<=3000&&!timer.ticked){timer.ticked=true;Sound.tick();}
+  if(rem<=0){timeUp();return;}
+  if(!state.answered)timer.raf=requestAnimationFrame(loopTimer);
+}
+function stopTimer(){cancelAnimationFrame(timer.raf);}
+function timeUp(){if(!state.answered)answer(null,null,true);}
+
+function answer(btn,name,timedOut){
+  if(state.answered)return;
+  state.answered=true;stopTimer();Sound.ensure();
+  const q=state.qList[state.idx];
+  const ok=(name===q.answer);
+  [...document.querySelectorAll("#gChoices .pick")].forEach(b=>{
+    b.disabled=true;
+    const nm=b.querySelector(".pname").textContent;
+    if(nm===q.answer)b.classList.add("correct");
+    else if(b===btn)b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  if(ok){
+    state.combo++;state.maxCombo=Math.max(state.maxCombo,state.combo);state.correct++;
+    state.score+=10+Math.min(state.combo,10)*2;
+    Sound.correct(state.combo);
+    if(state.combo>=3){showCombo(state.combo);if(state.combo%5===0)Sound.sparkle();}
+  }else{
+    state.combo=0;Sound.wrong();
+    state.wrong.push({label:q.label,your:(timedOut?"時間切れ":(name||"—")),answer:q.answer,mer:MER[q.mer],allLabels:pointLabels(q.point)});
+  }
+  document.getElementById("gScore").textContent=state.score;
+  document.getElementById("gCombo").innerHTML=state.combo+'<small>連</small>';
+  const ans=state.idx+1;
+  document.getElementById("gAcc").textContent=Math.round(state.correct/ans*100)+"%";
+  setTimeout(()=>{
+    state.idx++;
+    if(state.idx>=state.qList.length)showResult();
+    else renderQ();
+  }, ok?470:1080);
+}
+function showCombo(n){const p=document.getElementById("comboPop");p.textContent=n+" COMBO!";p.classList.remove("go");void p.offsetWidth;p.classList.add("go");}
+function quitGame(){if(confirm("ゲームをやめてステージ選択に戻りますか？")){stopTimer();go("stageSelect");}}
+function toggleMute(){const m=Sound.toggleMute();document.getElementById("muteBtn").textContent=m?"🔇":"🔊";}
+
+/* キーボード 1〜5 で回答 */
+document.addEventListener("keydown",e=>{
+  if(!document.getElementById("game").classList.contains("active"))return;
+  if(state.answered)return;
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=5){const b=document.querySelectorAll("#gChoices .pick")[n-1];if(b){answer(b,b.querySelector(".pname").textContent);}}
+});
+
+/* ============ 結果 ============ */
+const RANKS=[[95,"神","神医"],[85,"甲","名医"],[70,"乙","良医"],[50,"丙","修行中"],[0,"丁","これから"]];
+function showResult(){
+  stopTimer();
+  const total=state.qList.length;
+  const rate=Math.round(state.correct/total*100);
+  Sound.finish(rate);
+  document.getElementById("rScore").textContent=`${state.correct} / ${total}`;
+  document.getElementById("rMaxCombo").textContent=state.maxCombo;
+  document.getElementById("rRateTxt").textContent="正答率 "+rate+"%";
+  setTimeout(()=>document.getElementById("rRate").style.width=rate+"%",60);
+  const rk=RANKS.find(r=>rate>=r[0]);
+  document.getElementById("rRank").textContent=rk[1];
+  document.getElementById("rRankName").textContent=rk[2];
+  let bestMsg="";
+  if(state.stageKey&&!state.stageKey.startsWith("CUSTOM")&&state.stageKey!=="ALL"){
+    const key="best_"+state.stageKey;const prev=+(LS.get(key)||0);
+    if(rate>prev){LS.set(key,rate);bestMsg="🎉 自己ベスト更新！";}
+    else bestMsg="自己ベスト "+prev+"%";
+  }
+  document.getElementById("rBest").textContent=bestMsg;
+  const list=document.getElementById("rWrongList");
+  if(state.wrong.length===0){
+    list.innerHTML='<div class="card" style="text-align:center;color:var(--jade);font-weight:800">全問正解！素晴らしい 🌟</div>';
+    document.getElementById("rReview").style.display="none";
+  }else{
+    document.getElementById("rReview").style.display="block";
+    list.innerHTML=state.wrong.map(w=>`
+      <div class="wrong-item">
+        <div class="wq">Q. ${w.label}</div>
+        <div class="row"><span>あなたの回答</span><span><span class="tag ng">${w.your}</span></span></div>
+        <div class="row"><span>正解</span><span><span class="tag ok">${w.answer}</span></span></div>
+        <div class="row"><span>所属経絡</span><span>${w.mer}</span></div>
+        <div><span style="color:var(--txt-dim);font-size:13px">要穴分類：</span>${w.allLabels.split(" / ").map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+      </div>`).join("");
+  }
+  go("result");
+}
+function retrySame(){if(!lastConfig){go("stageSelect");return;}startGame(lastConfig.stageKey);}
+function reviewWrong(){
+  Sound.ensure();Sound.start();
+  const qs=shuffle(state.wrong.map(w=>QUESTIONS.find(q=>q.label===w.label&&q.answer===w.answer)).filter(Boolean));
+  if(qs.length===0)return;
+  beginWith(qs,state.stageKey,"弱点復習");
+}
+
+/* ============ 要穴確認 ============ */
+function openAcu(){go("acu");document.getElementById("acuSearch").value="";renderAcu();}
+document.querySelectorAll("#acuSeg button").forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll("#acuSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");renderAcu();};
+});
+function acuMode(){return document.querySelector("#acuSeg button.on").dataset.m;}
+function renderAcu(){
+  const q=document.getElementById("acuSearch").value.trim();
+  const out=document.getElementById("acuList");
+  const match=p=>!q||p.name.includes(q)||p.cats.some(c=>augLabel(c[0],c[1],c[2]).includes(q)||c[0].includes(q))||MER[p.mer].includes(q);
+  const filtered=POINTS.filter(match);
+  if(filtered.length===0){out.innerHTML='<div class="muted">該当する要穴が見つかりません</div>';return;}
+  const cardHtml=p=>`<div class="acu-card">
+      <div class="nm">${p.name}</div>
+      <div class="mer">所属：${MER[p.mer]}</div>
+      <div>${p.cats.map(c=>`<span class="tag">${augLabel(c[0],c[1],c[2])}</span>`).join("")}</div>
+    </div>`;
+  if(acuMode()==="mer"){
+    let html="";
+    MER_ORDER.forEach(k=>{const ps=filtered.filter(p=>p.mer===k);if(ps.length)html+=`<div class="group-head">${k}経　${MER[k]}</div>`+ps.map(cardHtml).join("");});
+    const others=filtered.filter(p=>!MER_ORDER.includes(p.mer));
+    if(others.length)html+=`<div class="group-head">その他（任脈など）</div>`+others.map(cardHtml).join("");
+    out.innerHTML=html;
+  }else{
+    const ORDER=["井穴","滎穴","兪穴","経穴","合穴","原穴","絡穴","郄穴","背部兪穴","募穴","下合穴","八会穴","八脈交会穴","四総穴"];
+    let html="";
+    ORDER.forEach(t=>{
+      const items=[];
+      filtered.forEach(p=>p.cats.forEach(c=>{if(c[0]===t)items.push({p,c});}));
+      if(items.length){
+        html+=`<div class="group-head">${t}</div>`;
+        html+=items.map(({p,c})=>`<div class="acu-card">
+          <div class="nm">${p.name} <span style="font-size:13px;color:var(--gold);font-weight:700">${augLabel(c[0],c[1],c[2])}</span></div>
+          <div class="mer">所属：${MER[p.mer]}</div>
+        </div>`).join("");
+      }
+    });
+    out.innerHTML=html;
+  }
+}
+
+/* ============ 起動 ============ */
+function initApp(){
+  try{ buildStageSelect(); }catch(e){ console.error("buildStageSelect失敗",e); }
+  try{ const mb=document.getElementById("muteBtn"); if(mb) mb.textContent=Sound.isMuted()?"🔇":"🔊"; }catch(e){ console.error(e); }
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",initApp);
+else initApp();
+</script>
+</body>
+</html>
